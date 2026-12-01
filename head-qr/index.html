@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Demet Head QR</title>
+  <meta name="description" content="Paint the Demet head in 16 colors and turn the drawing into a QR code the head can show.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1><a href="../" aria-label="Demet Head QR, back to the site" title="Back to the site">Demet Head QR</a></h1>
+    <button class="btn" id="undo" type="button" disabled>Undo</button>
+    <button class="btn" id="redo" type="button" disabled>Redo</button>
+  </header>
+
+  <main class="work">
+    <div class="stage" id="stage">
+      <canvas id="view" width="800" height="800" role="img" aria-label="The head's 942 LEDs. Drag to paint." aria-describedby="viewHelp"></canvas>
+      <p id="viewHelp" class="sr-only">Painting needs a pointer or finger. Without one, use Fill all, Fill a part and Clear.</p>
+      <div class="toast" id="toast"><p id="status" role="status"></p><p id="alert" role="alert"></p></div>
+    </div>
+
+    <section class="panel" aria-label="Painting tools">
+      <div class="row">
+        <div class="row grow" role="group" aria-label="View">
+          <button class="btn grow" id="v3d" type="button" aria-pressed="true">3D head</button>
+          <button class="btn grow" id="vflat" type="button" aria-pressed="false">Flat parts</button>
+        </div>
+        <button class="btn" id="turn" type="button" aria-pressed="false" title="Drag to turn the head instead of painting">Turn</button>
+      </div>
+
+      <div class="row">
+        <label class="brush grow"><span>Brush</span><input id="brush" type="range" min="4" max="70" value="16"></label>
+        <button class="btn" id="mirror" type="button" aria-pressed="false" title="Paint the matching LEDs on the other side too">Mirror</button>
+        <input id="pick" type="color" value="#ff0000" aria-label="Edit the selected color">
+      </div>
+
+      <div class="row fills">
+        <button class="btn grow" id="fillAll" type="button">Fill all</button>
+        <button class="btn grow" id="clear" type="button">Clear</button>
+        <select class="grow" id="partSel" aria-label="Fill one part with the selected color">
+          <option value="">Fill part</option>
+        </select>
+      </div>
+
+      <div id="palette" role="radiogroup" aria-label="Colors"></div>
+
+      <div class="actions">
+        <button class="btn primary" id="qrBtn" type="button">QR code</button>
+        <button class="btn" id="openBtn" type="button">Open</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="qrDlg" aria-labelledby="qrTitle">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="qrTitle">QR code</h2><button class="btn" type="button" data-close>Close</button></div>
+    <canvas id="qr" width="330" height="330" role="img" aria-label="QR code for this drawing"></canvas>
+    <p id="qrInfo" class="muted center" role="status"></p>
+    <p id="qrErr" class="err" role="alert" hidden></p>
+    <button class="btn" id="qrRetry" type="button" hidden>Try again</button>
+    <div class="row">
+      <button class="btn grow" id="copy" type="button">Copy link</button>
+      <button class="btn grow" id="png" type="button">Download PNG</button>
+    </div>
+    <details id="linkDetails"><summary>Show link</summary><input id="linkBox" type="text" readonly aria-label="Link"></details>
+    <fieldset>
+      <legend>Head</legend>
+      <div class="row" role="group" aria-label="Head address">
+        <button class="btn grow" type="button" data-host="192.168.4.1:8080" aria-pressed="false">Head Wi-Fi</button>
+        <button class="btn grow" type="button" data-host="192.168.86.32:8080" aria-pressed="false">Home network</button>
+      </div>
+      <label class="field"><span>Address</span>
+        <input id="host" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-describedby="hostHelp hostErr">
+      </label>
+      <p id="hostHelp" class="muted">Your phone must be on the same network as the head.</p>
+      <p id="hostErr" class="err" role="alert" hidden></p>
+      <label class="check"><input type="checkbox" id="keepBri" checked> Keep the head's brightness</label>
+      <label class="field"><span>Brightness <output id="briVal" for="bri">30%</output></span>
+        <input id="bri" type="range" min="1" max="100" value="30" disabled>
+      </label>
+    </fieldset>
+    <p class="muted">The head's current limit still applies.</p>
+  </div>
+</dialog>
+
+<dialog id="openDlg" aria-labelledby="openTitle">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="openTitle">Open a drawing</h2><button class="btn" type="button" data-close>Close</button></div>
+    <p class="muted">Open a drawing from a head QR code or from its link.</p>
+    <button class="btn primary" id="scan" type="button" autofocus>Scan a code</button>
+    <p id="scanHelp" class="muted" hidden></p>
+    <label class="field"><span>Or paste a link or code</span>
+      <input id="paste" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" aria-describedby="openErr">
+    </label>
+    <p id="openErr" class="err" role="alert" hidden></p>
+    <button class="btn" id="load" type="button">Open</button>
+  </div>
+</dialog>
+
+<dialog id="scanDlg" aria-labelledby="scanTitle">
+  <div class="dlg">
+    <h2 id="scanTitle">Scan a head QR code</h2>
+    <video id="cam" playsinline muted></video>
+    <p id="scanMsg" class="muted" role="status">Point the camera at a head QR code.</p>
+    <button class="btn" type="button" data-close>Cancel</button>
+  </div>
+</dialog>
+
+<noscript><p style="padding:16px">This page needs JavaScript to draw and make QR codes.</p></noscript>
+<script src="head-data.js" defer></script>
+<script src="headcode.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
